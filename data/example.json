@@ -1,0 +1,60 @@
+{
+  "tenants": [
+    {
+      "id": 1,
+      "orgId": 100,
+      "stackId": 200,
+      "metricsRemote": {
+        "url": "http://localhost:9090/api/v1",
+        "username": "",
+        "password": ""
+      },
+      "eventsRemote": {
+        "name": "logs",
+        "url": "http://localhost:3100/loki/api/v1",
+        "username": "",
+        "password": ""
+      }
+    }
+  ],
+  "probes": [
+    {
+      "id": 1,
+      "tenantId": 1,
+      "name": "local-probe",
+      "region": "local",
+      "labels": [
+        {
+          "name": "environment",
+          "value": "local"
+        }
+      ]
+    }
+  ],
+  "probeTokens": {
+    "1": "local-probe-token"
+  },
+  "checks": [
+    {
+      "id": 1,
+      "tenantId": 1,
+      "target": "https://httpbin.org/status/200",
+      "job": "demo",
+      "frequency": 60000,
+      "timeout": 10000,
+      "enabled": true,
+      "basicMetricsOnly": false,
+      "probes": [
+        1
+      ],
+      "settings": {
+        "http": {
+          "method": "GET",
+          "validStatusCodes": [
+            200
+          ]
+        }
+      }
+    }
+  ]
+}

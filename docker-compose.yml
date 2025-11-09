@@ -1,0 +1,87 @@
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: sm-prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--web.enable-lifecycle'
+      - '--web.enable-remote-write-receiver'
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus-config.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    networks:
+      - sm-network
+
+  loki:
+    image: grafana/loki:latest
+    container_name: sm-loki
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+    volumes:
+      - loki-data:/loki
+    networks:
+      - sm-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: sm-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_AUTH_DISABLE_LOGIN_FORM=true
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - sm-network
+
+  sm-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sm-api
+    command: [ "-grpc-listen", ":4031", "-http-listen", ":8080", "-data", "/data/example.json" ]
+    ports:
+      - "4031:4031"
+      - "8080:8080"
+    volumes:
+      - ./data:/data # Maps your local ./data directory to /data in container
+    networks:
+      - sm-network
+    depends_on:
+      - prometheus
+
+  sm-agent:
+    image: grafana/synthetic-monitoring-agent:latest
+    container_name: sm-agent
+    command:
+      - "--api-server-address=sm-api:4031"
+      - "--api-token=local-probe-token"
+      - "--api-insecure"
+      - "--debug"
+      - "--verbose"
+    depends_on:
+      - sm-api
+      - prometheus
+    networks:
+      - sm-network
+
+volumes:
+  prometheus-data:
+  loki-data:
+  grafana-data:
+
+
+networks:
+  sm-network:
+    driver: bridge

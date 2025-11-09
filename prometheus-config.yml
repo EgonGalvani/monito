@@ -1,0 +1,14 @@
+# Minimal Prometheus config for receiving remote write
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+# Remote write receiver (Prometheus 2.33+)
+# This allows Prometheus to receive remote write requests
+remote_write:
+  - url: "http://localhost:9090/api/v1/write"
+    # No auth needed for local testing
+
+# Empty scrape configs - we're only receiving remote write
+scrape_configs: []
+
